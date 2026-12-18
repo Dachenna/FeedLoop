@@ -84,7 +84,7 @@ async function callNvidia(model: string, prompt: string): Promise<{
           {
             role: 'system',
             content:
-              'You are a concise product analyst. Use short headings and bullets. No markdown tables.',
+              'You are a concise product analyst. Use short headings, bullets and concise explanation. No markdown tables.',
           },
           { role: 'user', content: prompt },
         ],
