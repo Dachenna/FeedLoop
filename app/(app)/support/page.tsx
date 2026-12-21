@@ -79,14 +79,7 @@ export default function SupportPage() {
 
         <section className="space-y-2 text-sm text-muted-foreground">
           <h2 className="font-semibold text-foreground">Legal</h2>
-          <p>
-            The Terms of Service and Terms and Conditions refer to the same
-            FeedLoop agreement.
-          </p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
-            <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
-              Terms and Conditions
-            </Link>
             <Link
               href="/terms-of-service"
               className="underline underline-offset-4 hover:text-foreground"

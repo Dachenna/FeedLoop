@@ -92,15 +92,18 @@ export default function SignUpPage() {
         <CardFooter className="flex flex-col items-center gap-4">
           <p className="text-center text-xs text-muted-foreground">
             By creating an account, you agree to our{' '}
-            <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
-              Terms and Conditions
-            </Link>
-            {' '}and{' '}
             <Link
               href="/terms-of-service"
               className="underline underline-offset-4 hover:text-foreground"
             >
               Terms of Service
+            </Link>
+            {' '}and{' '}
+            <Link
+              href="/privacy-policy"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              Privacy Policy
             </Link>
             .
           </p>
