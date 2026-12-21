@@ -3,6 +3,10 @@ import type { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/api/auth/session') {
+    return NextResponse.next()
+  }
+
   const url = request.nextUrl.clone()
 
   const supabase = createServerClient(

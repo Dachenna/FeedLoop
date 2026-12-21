@@ -8,28 +8,36 @@ import { useState } from 'react'
 export function SocialButtons() {
   const supabase = createClient()
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleOAuth = async (provider: Provider) => {
-    if(isLoading) return;
+    if(isLoading) return
     setIsLoading(true)
-    try{
-       const { error } = await supabase.auth.signInWithOAuth({
+    setError(null)
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
         },
       })
-      if (error) {
-        console.error('OAuth Error:', error)
+      if (oauthError) {
+        console.error('[Auth] OAuth sign-in failed:', oauthError.message)
+        setError('Could not start sign-in. Please try again.')
       }
-    }finally{
+    } catch (oauthError) {
+      console.error('[Auth] OAuth sign-in failed:', oauthError)
+      setError('Could not start sign-in. Please try again.')
+    } finally {
       setIsLoading(false)
     }
   }
 
   return (
+    <>
     <div className="grid grid-cols-2 gap-4 mt-6">
       <Button
+        type="button"
         disabled={isLoading}
         variant="outline"
         onClick={() => handleOAuth('google')}
@@ -57,6 +65,8 @@ export function SocialButtons() {
       </Button>
 
       <Button
+        type="button"
+        disabled={isLoading}
         variant="outline"
         onClick={() => handleOAuth('github')}
         className="w-full"
@@ -67,5 +77,7 @@ export function SocialButtons() {
         GitHub
       </Button>
     </div>
+    {error && <p role="alert" className="mt-3 text-center text-sm text-red-500">{error}</p>}
+    </>
   )
 }

@@ -17,7 +17,7 @@ const plans = [
   {
     name: 'Pro',
     price: '$9',
-    note: 'per month, or $90 a year',
+    note: 'per month, or $90 billed yearly',
     items: ['50 surveys', '2,000 responses / month', 'AI insights', 'Card checkout'],
     plan: 'pro-monthly' as const,
     cta: 'Start Pro',
@@ -64,14 +64,25 @@ export default function PricingPage() {
               ))}
             </ul>
             {plan.plan ? (
-              <PlanCheckoutButton
-                plan={plan.plan}
-                className={plan.featured ? 'mt-6 bg-white text-black hover:bg-zinc-200' : 'mt-6'}
-                variant={plan.featured ? 'default' : 'outline'}
-                pendingLabel="Opening checkout…"
-              >
-                {plan.cta}
-              </PlanCheckoutButton>
+              <div className="mt-6 grid gap-2">
+                <PlanCheckoutButton
+                  plan={plan.plan}
+                  className={plan.featured ? 'bg-white text-black hover:bg-zinc-200' : ''}
+                  variant={plan.featured ? 'default' : 'outline'}
+                  pendingLabel="Opening checkout…"
+                >
+                  {plan.name === 'Pro' ? 'Start Pro monthly' : plan.cta}
+                </PlanCheckoutButton>
+                {plan.plan === 'pro-monthly' && (
+                  <PlanCheckoutButton
+                    plan="pro-yearly"
+                    variant="outline"
+                    pendingLabel="Opening checkout…"
+                  >
+                    Choose Pro yearly — $90/year
+                  </PlanCheckoutButton>
+                )}
+              </div>
             ) : (
               <Button asChild className="mt-6" variant="outline">
                 <Link href={plan.href}>{plan.cta}</Link>

@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -24,7 +23,6 @@ type LoginFormData = z.infer<typeof loginSchema>
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const router = useRouter()
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -46,9 +44,8 @@ export default function LoginPage() {
       return
     }
 
-    // Send tokens to the server so it can set HttpOnly cookies for SSR
     try {
-      await fetch('/api/auth/session', {
+      const response = await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -56,11 +53,24 @@ export default function LoginPage() {
           refresh_token: signInData?.session?.refresh_token,
         }),
       })
-    } catch (e) {
-      console.error('Failed to set server session', e)
-    }
 
-    router.push('/dashboard')
+      if (!response.ok) {
+        const result = await response.json().catch(() => null)
+        setError(
+          result && typeof result.error === 'string'
+            ? result.error
+            : 'Could not establish your session. Please try again.'
+        )
+        setIsLoading(false)
+        return
+      }
+
+      window.location.assign('/dashboard')
+    } catch (sessionError) {
+      console.error('[Login] Failed to establish server session:', sessionError)
+      setError('Could not establish your session. Please try again.')
+      setIsLoading(false)
+    }
   }
 
   return (
