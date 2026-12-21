@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { SocialButtons } from '../SocialButton'
+import Link from 'next/link'
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -108,9 +109,9 @@ export default function LoginPage() {
         <CardFooter className="flex justify-center">
           <p className="text-sm">
             Don't have an account?{' '}
-            <a href="/signup" className="font-medium text-primary hover:underline">
+            <Link href="/auth/signup" className="font-medium text-primary hover:underline">
               Sign up
-            </a>
+            </Link>
           </p>
         </CardFooter>
       </Card>

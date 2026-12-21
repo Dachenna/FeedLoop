@@ -1,6 +1,6 @@
-import React from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -16,8 +16,10 @@ import { Label } from "@/components/ui/label"
 async function updateProfile(formData: FormData) {
   'use server'
 
-  const name = formData.get('name') as string
-  const email = formData.get('email') as string
+  const name = formData.get('name')
+  if (typeof name !== 'string' || !name.trim()) {
+    redirect('/settings?profile=error')
+  }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -26,19 +28,20 @@ async function updateProfile(formData: FormData) {
     redirect('/auth/login')
   }
 
-  // Update the profiles table
-  const { error } = await supabase
+  const { data: profile, error } = await supabase
     .from('profiles')
-    .update({ full_name: name, email: email })
-    .eq('user_id', user.id)
+    .update({ full_name: name.trim() })
+    .eq('id', user.id)
+    .select('id')
+    .maybeSingle()
 
-  if (error) {
-    console.error('Error updating profile:', error)
-    // Handle error, perhaps show message
+  if (error || !profile) {
+    console.error('Error updating profile:', error?.message ?? 'Profile not found')
+    redirect('/settings?profile=error')
   }
 
-  // Revalidate or redirect
-  redirect('/settings') // Or use revalidatePath
+  revalidatePath('/settings')
+  redirect('/settings?profile=saved')
 }
 
 async function SettingsListPage() {
@@ -49,29 +52,37 @@ async function SettingsListPage() {
     redirect('/auth/login')
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from('profiles')
-    .select('*')
-    .eq('user_id', user.id)
-    .single()
+    .select('full_name')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (error) {
+    console.error('Error loading profile:', error.message)
+    throw new Error('Unable to load profile settings')
+  }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Profile</CardTitle>
+        <CardTitle>Personal profile</CardTitle>
         <CardDescription>
-          This is how others will see you on the site.
+          Update the name associated with your FeedLoop account.
         </CardDescription>
       </CardHeader>
       <form action={updateProfile}>
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="name">Full Name</Label>
-            <Input id="name" name="name" placeholder="Your Name" defaultValue={profile?.full_name || ''} />
+            <Input id="name" name="name" placeholder="Your name" defaultValue={profile?.full_name || ''} required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" placeholder="your@email.com" defaultValue={profile?.email || ''} />
+            <Input id="email" type="email" value={user.email || ''} readOnly />
+            <p className="text-sm text-muted-foreground">
+              Your sign-in email is managed by your authentication provider.
+            </p>
           </div>
         </CardContent>
         <CardFooter className='pt-2'>
