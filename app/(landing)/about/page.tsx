@@ -12,10 +12,10 @@ export default function AboutPage() {
             FeedLoop is built by David, a web developer in Nigeria. There is no invented customer wall and no borrowed logo row. The product is the survey builder, the public form, the response inbox, and an on-demand AI brief.
           </p>
           <p>
-            The first market is product teams in the United States, Canada, and Germany, because that is where a $9 tool gets paid. Nigerian teams can still sign up and pay in naira. The company is not a US entity yet. Checkout runs through Paystack.
+            The first market is product teams in the United States, Canada, and Germany, because that is where a $9 tool gets paid. The company is not a US entity yet. Checkout and subscription processing run through Paddle.
           </p>
           <p>
-            What is real today: create a survey, share the link, store responses under your account, generate a brief from those responses. What is still being finished: dollar payout approval, and seat billing for Team.
+            What is real today: create a survey, share the link, store responses under your account, generate a brief from those responses, and purchase a plan through Paddle Checkout.
           </p>
           <p>
             If you need a vendor with a 40-person support desk, this is not that. If you need the answers you already collect to survive until Monday, it is.

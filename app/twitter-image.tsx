@@ -1,4 +1,3 @@
-import { ImageResponse } from 'next/og'
 import OpenGraphImage, { alt, size, contentType } from './opengraph-image'
 
 export const runtime = 'nodejs'

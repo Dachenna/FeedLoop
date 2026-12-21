@@ -39,6 +39,29 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000), [https://feedloop-five.vercel.app/](https://feedloop-five.vercel.app/) with your browser to see the result.
 
+## Paddle billing setup
+
+Paid plans use Paddle Billing. Paddle Checkout collects payment details; the app creates transactions server-side and only activates a subscription after a verified webhook.
+
+1. In Paddle, create three products and recurring prices: **Pro Monthly** ($9/month), **Pro Yearly** ($90/year), and **Team** ($29/month). Copy each price ID (`pri_...`).
+2. In Paddle's developer tools, create a client-side token and an API key for the same environment (Sandbox or Live).
+3. Add these environment variables to `.env.local` and to the deployment environment. Use the Sandbox Paddle credentials and IDs for local testing:
+
+   ```env
+   NEXT_PUBLIC_PADDLE_CLIENT_TOKEN=
+   NEXT_PUBLIC_PADDLE_ENVIRONMENT=sandbox
+   PADDLE_ENVIRONMENT=sandbox
+   PADDLE_SECRET_TOKEN=
+   PADDLE_PRO_MONTHLY_PRICE_ID=
+   PADDLE_PRO_YEARLY_PRICE_ID=
+   PADDLE_TEAM_PRICE_ID=
+   PADDLE_NOTIFICATION_SECRET=
+   ```
+
+4. In Paddle's developer tools, add a notification destination pointing to `https://your-domain.example/api/paddle/webhook`. Subscribe it to `transaction.completed`, `subscription.canceled`, `subscription.paused`, `subscription.past_due`, and `subscription.resumed`. Copy its endpoint's notification secret into `PADDLE_NOTIFICATION_SECRET`.
+5. Ensure `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_URL` are configured; the webhook uses them to update the paying user's profile.
+6. When going live, create Live products/prices and credentials, set both environment variables to `production`, and use the matching Live price IDs. Never use a Paddle API key or notification secret in a `NEXT_PUBLIC_` variable.
+
 ## Project Structure
 
 ```

@@ -5,58 +5,32 @@ import { revalidatePath } from 'next/cache';
 
 export type CheckoutPlan = 'free' | 'pro-monthly' | 'pro-yearly' | 'pro' | 'team';
 
-const PAYSTACK_INIT_URL = 'https://api.paystack.co/transaction/initialize';
+const PADDLE_API_URL =
+  process.env.PADDLE_ENVIRONMENT === 'production'
+    ? 'https://api.paddle.com'
+    : 'https://sandbox-api.paddle.com';
 
-function nairaToKobo(naira: number) {
-  return Math.round(naira * 100);
-}
+const PADDLE_PRICE_IDS: Partial<Record<CheckoutPlan, string>> = {
+  pro: process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
+  'pro-monthly': process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
+  'pro-yearly': process.env.PADDLE_PRO_YEARLY_PRICE_ID,
+  team: process.env.PADDLE_TEAM_PRICE_ID,
+};
 
-function planAmountKobo(plan: Exclude<CheckoutPlan, 'free'>): number | null {
-  if (plan === 'pro-monthly' || plan === 'pro') {
-    const fromEnv = Number(process.env.PAYSTACK_PRO_MONTHLY_NGN);
-    return nairaToKobo(Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 5000);
-  }
-
-  if (plan === 'pro-yearly') {
-    const fromEnv = Number(process.env.PAYSTACK_PRO_YEARLY_NGN);
-    return nairaToKobo(Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 50000);
-  }
-
-  if (plan === 'team') {
-    const fromEnv = Number(process.env.PAYSTACK_TEAM_MONTHLY_NGN);
-    return nairaToKobo(Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 15000);
-  }
-
-  return null;
-}
-
-function planLabel(plan: CheckoutPlan) {
-  switch (plan) {
-    case 'pro-yearly':
-      return 'pro-yearly';
-    case 'team':
-      return 'team';
-    case 'free':
-      return 'free';
-    default:
-      return 'pro';
-  }
-}
-
-function appUrl() {
-  return (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    'http://localhost:3000'
-  ).replace(/\/$/, '');
+function storedPlan(plan: CheckoutPlan) {
+  return plan === 'pro-monthly' ? 'pro' : plan;
 }
 
 export async function createCheckout(plan: CheckoutPlan): Promise<{
   error?: string;
   success?: boolean;
   message?: string;
-  checkoutUrl?: string;
+  transactionId?: string;
 }> {
+  if (!['free', 'pro-monthly', 'pro-yearly', 'pro', 'team'].includes(plan)) {
+    return { error: 'Invalid plan selected' };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -77,7 +51,7 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
       .eq('id', user.id);
 
     if (error) {
-      console.error('[Paystack] free plan update', error.message);
+      console.error('[Billing] free plan update', error.message);
       return { error: 'Failed to activate free plan' };
     }
 
@@ -89,59 +63,51 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
     };
   }
 
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const priceId = PADDLE_PRICE_IDS[plan];
+  if (!priceId) {
+    return { error: `Paddle price ID is not configured for the ${plan} plan` };
+  }
+
+  const secret = process.env.PADDLE_SECRET_TOKEN;
   if (!secret) {
-    return { error: 'Paystack is not configured. Add PAYSTACK_SECRET_KEY to .env.local' };
+    return { error: 'Paddle is not configured. Add PADDLE_SECRET_TOKEN to the server environment.' };
   }
-
-  const amount = planAmountKobo(plan);
-  if (!amount) {
-    return { error: 'Invalid plan selected' };
-  }
-
-  const email = user.email;
-  if (!email) {
-    return { error: 'Your account needs an email before you can pay' };
-  }
-
-  const reference = `feedloop_${planLabel(plan)}_${user.id.slice(0, 8)}_${Date.now()}`;
 
   try {
-    const response = await fetch(PAYSTACK_INIT_URL, {
+    const response = await fetch(`${PADDLE_API_URL}/transactions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${secret}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email,
-        amount,
-        currency: process.env.PAYSTACK_CURRENCY || 'NGN',
-        reference,
-        callback_url: `${appUrl()}/api/paystack/callback`,
-        metadata: {
+        items: [{ price_id: priceId, quantity: 1 }],
+        collection_mode: 'automatic',
+        custom_data: {
           user_id: user.id,
-          plan: planLabel(plan),
-          cancel_action: `${appUrl()}/settings`,
+          plan: storedPlan(plan),
         },
       }),
     });
 
-    const data = await response.json();
+    const data = (await response.json()) as {
+      data?: { id?: string };
+      error?: { detail?: string; message?: string };
+    };
 
-    if (!response.ok || !data?.status) {
-      console.error('[Paystack] initialize failed', data);
+    if (!response.ok || !data.data?.id) {
+      console.error('[Paddle] transaction creation failed', data);
       return {
-        error: data?.message || 'Failed to start Paystack checkout',
+        error: data.error?.detail || data.error?.message || 'Failed to start Paddle checkout',
       };
     }
 
     return {
       success: true,
-      checkoutUrl: data.data.authorization_url as string,
+      transactionId: data.data.id,
     };
   } catch (error) {
-    console.error('[Paystack] initialize error', error);
+    console.error('[Paddle] transaction creation error', error);
     return { error: 'Something went wrong starting checkout. Try again.' };
   }
 }

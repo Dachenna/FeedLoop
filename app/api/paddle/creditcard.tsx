@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
-import {initializePaddle} from "@/lib/paddle";
+import { initializePaddle, type Paddle } from "@paddle/paddle-js";
 
 
 type CardState = {
@@ -21,6 +21,10 @@ type CardValidity = {
 };
 
 type Props = {
+  /** Paddle price ID (e.g. pri_...) */
+  priceId?: string;
+  /** Optional customer email prefilled in Paddle Checkout */
+  customerEmail?: string;
   /** Prefill values (optional) */
   defaultNumber?: string;
   defaultHolder?: string;
@@ -55,7 +59,26 @@ function clampDigits(value: string, maxLen: number) {
   return value.replace(/\D/g, "").slice(0, maxLen);
 }
 
+function passesLuhn(value: string) {
+  if (value.length < 13 || value.length > 19) return false;
+
+  let sum = 0;
+  let doubleDigit = false;
+  for (let i = value.length - 1; i >= 0; i--) {
+    let digit = Number(value[i]);
+    if (doubleDigit) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    doubleDigit = !doubleDigit;
+  }
+  return sum % 10 === 0;
+}
+
 const CreditCardForm = ({
+  priceId,
+  customerEmail,
   defaultNumber = "",
   defaultHolder = "",
   defaultMonth = "",
@@ -76,12 +99,58 @@ const CreditCardForm = ({
   const [cvv, setCVV] = useState(clampDigits(defaultCVV, 4));
   const [focusField, setFocusField] = useState<null | "number" | "holder" | "expire" | "cvv">(null);
 
-  useEffect(() =>{
+  const [paddle, setPaddle] = useState<Paddle>();
+
+  useEffect(() => {
+    const token =
+      process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN ||
+      process.env.NEXT_PUBLIC_CLIENT_TOKEN;
+
+    if (!token) {
+      console.error("Paddle client token is not configured.");
+      return;
+    }
+
     initializePaddle({
-      environment: "sandbox",
-      token: process.env.NEXT_PUBLIC_CLIENT_TOKEN
+      environment:
+        process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === "production"
+          ? "production"
+          : "sandbox",
+      token,
     })
-  })
+      .then((instance) => setPaddle(instance))
+      .catch((error) => console.error("Failed to initialize Paddle:", error));
+  }, []);
+
+  const handleCheckout = () => {
+    if (!paddle) {
+      alert("Paddle is not initialized yet.");
+      return;
+    }
+
+    const resolvedPriceId =
+      priceId || process.env.NEXT_PUBLIC_PADDLE_PRICE_ID;
+    if (!resolvedPriceId) {
+      alert("A Paddle price ID is not configured.");
+      return;
+    }
+
+    const appUrl = (
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      window.location.origin
+    ).replace(/\/$/, "");
+
+    paddle.Checkout.open({
+      items: [{ priceId: resolvedPriceId, quantity: 1 }],
+      customer: customerEmail ? { email: customerEmail } : undefined,
+      settings: {
+        displayMode: "overlay",
+        theme: "dark",
+        successUrl: `${appUrl}/settings?billing=success`,
+      },
+    });
+  };
   const flip = focusField === "cvv";
   const years = useMemo(() => {
     const start = new Date().getFullYear();
@@ -90,11 +159,14 @@ const CreditCardForm = ({
 
   // Validation
   const validity: CardValidity = useMemo(() => {
-    const nValidLength = number.length >= 13; // allow 13..19
-    const numberValid = nValidLength;
+    const numberValid = passesLuhn(number);
     const holderValid = holder.trim().length >= 2;
     const monthValid = !!month && +month >= 1 && +month <= 12;
-    const yearValid = !!year && +year >= new Date().getFullYear();
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth() + 1;
+    const yearValid =
+      (!!year && +year > currentYear) ||
+      (!!year && +year === currentYear && monthValid && +month >= currentMonth);
     const cvvValid = /^\d{3,4}$/.test(cvv);
     return {
       number: numberValid,
@@ -145,7 +217,11 @@ const CreditCardForm = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit?.({ number, holder, month, year, cvv }, validity);
+    const state = { number, holder, month, year, cvv };
+    onSubmit?.(state, validity);
+    if (validity.allValid) {
+      handleCheckout();
+    }
   };
 
   return (

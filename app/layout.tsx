@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "FeedLoop — Stop collecting feedback you never read",
   description,
-  keywords: ["surveys", "feedback", "NPS", "CSAT", "analytics", "SaaS", "Paystack"],
+  keywords: ["surveys", "feedback", "NPS", "CSAT", "analytics", "SaaS", "Paddle"],
   authors: [{ name: "David", url: siteUrl }],
   alternates: { canonical: '/' },
   openGraph: {

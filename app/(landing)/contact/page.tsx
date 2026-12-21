@@ -30,7 +30,7 @@ export default function ContactPage() {
           </p>
           <ul className="mt-8 space-y-2 text-sm text-zinc-400">
             <li>US, Canada, Germany: dollar plans.</li>
-            <li>Nigeria: naira checkout is already the local path.</li>
+            <li>Secure subscription checkout is handled by Paddle.</li>
             <li>No demo theater. If the app is up, you can sign up and build a survey first.</li>
           </ul>
         </div>

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Check } from 'lucide-react'
+import { PlanCheckoutButton } from '@/components/payments/plan-checkout-button'
 
 const plans = [
   {
@@ -10,6 +11,7 @@ const plans = [
     items: ['3 surveys', '50 responses / month', 'Public links', 'Response inbox'],
     href: '/auth/signup',
     cta: 'Start free',
+    plan: undefined,
     featured: false,
   },
   {
@@ -17,7 +19,7 @@ const plans = [
     price: '$9',
     note: 'per month, or $90 a year',
     items: ['50 surveys', '2,000 responses / month', 'AI insights', 'Card checkout'],
-    href: '/auth/signup',
+    plan: 'pro-monthly' as const,
     cta: 'Start Pro',
     featured: true,
   },
@@ -26,8 +28,8 @@ const plans = [
     price: '$29',
     note: 'per month',
     items: ['Unlimited surveys', '10,000 responses / month', 'AI insights', '5 seats'],
-    href: '/contact',
-    cta: 'Talk to sales',
+    plan: 'team' as const,
+    cta: 'Start Team',
     featured: false,
   },
 ]
@@ -39,7 +41,7 @@ export default function PricingPage() {
         <p className="text-xs uppercase tracking-widest text-emerald-400">Pricing</p>
         <h1 className="mt-3 text-4xl sm:text-5xl font-medium tracking-tight text-white">USD, listed in public.</h1>
         <p className="mt-5 max-w-2xl text-white/70 leading-relaxed">
-          Built for teams in the United States, Canada, and Germany. Nigerian cards can still pay the naira equivalent. International dollar checkout turns on after Paystack approves it. The prices below are the prices.
+          Built for teams in the United States, Canada, and Germany. Secure checkout and subscription billing are handled by Paddle.
         </p>
       </section>
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-24 grid md:grid-cols-3 gap-5">
@@ -61,9 +63,20 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
-            <Button asChild className={plan.featured ? 'mt-6 bg-white text-black hover:bg-zinc-200' : 'mt-6'} variant={plan.featured ? 'default' : 'outline'}>
-              <Link href={plan.href}>{plan.cta}</Link>
-            </Button>
+            {plan.plan ? (
+              <PlanCheckoutButton
+                plan={plan.plan}
+                className={plan.featured ? 'mt-6 bg-white text-black hover:bg-zinc-200' : 'mt-6'}
+                variant={plan.featured ? 'default' : 'outline'}
+                pendingLabel="Opening checkout…"
+              >
+                {plan.cta}
+              </PlanCheckoutButton>
+            ) : (
+              <Button asChild className="mt-6" variant="outline">
+                <Link href={plan.href}>{plan.cta}</Link>
+              </Button>
+            )}
           </div>
         ))}
       </section>

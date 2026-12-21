@@ -16,8 +16,7 @@ import { BackgroundCircles } from '@/components/ui/BGcircles/background-circles'
 import { useState } from 'react'
 import { Switch } from '@/components/ui/switch'
 import Link from 'next/link'
-import { createCheckout } from '@/app/action/payment'
-import { notify } from '@/lib/notify'
+import { PlanCheckoutButton } from '@/components/payments/plan-checkout-button'
 
 const features = [
   {
@@ -47,7 +46,7 @@ const features = [
   {
     icon: Wallet,
     title: 'Priced in dollars',
-    body: 'Plans are in USD for teams in the US, Canada, and Germany. Nigerian teams can still pay in naira on the same checkout.',
+    body: 'Plans are priced in USD, with secure checkout and subscription billing handled by Paddle.',
     span: '',
   },
   {
@@ -78,7 +77,7 @@ const faqs = [
   },
   {
     q: 'Can I pay in naira?',
-    a: 'Yes. The listed price is USD. At checkout, Nigerian cards can pay the naira equivalent. US, Canadian, and German cards pay in dollars once international checkout is on.',
+    a: 'Checkout is handled securely by Paddle. Available currencies and payment methods depend on your location and the options enabled in Paddle.',
   },
   {
     q: 'Do respondents need an account?',
@@ -132,25 +131,6 @@ function ProductFrame() {
 
 export default function Home() {
   const [isYearly, setIsYearly] = useState(false)
-  const [busy, setBusy] = useState<string | null>(null)
-
-  const handlePlanSelect = async (plan: 'free' | 'pro-monthly' | 'pro-yearly') => {
-    setBusy(plan)
-    try {
-      const result = await createCheckout(plan)
-      if (result.error) {
-        notify.error(result.error)
-        return
-      }
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl
-        return
-      }
-      notify.success(result.message || 'Free plan activated')
-    } finally {
-      setBusy(null)
-    }
-  }
 
   const proPrice = isYearly ? '90' : '9'
   const proPeriod = isYearly ? '/year' : '/month'
@@ -303,7 +283,7 @@ export default function Home() {
               <h2 className="mt-2 text-2xl font-medium">Built for teams who will pay for a decision, not another form.</h2>
               <p className="mt-4 text-zinc-400 leading-relaxed max-w-3xl">
                 FeedLoop is priced in dollars for product teams in the United States, Canada, and Germany.
-                Nigerian teams are still welcome and can pay in naira. I would rather show the working loop than invent logos.
+                Paddle securely processes subscriptions and payments. I would rather show the working loop than invent logos.
               </p>
               <p className="mt-6 text-sm font-medium">David — FeedLoop</p>
             </CardContent>
@@ -314,7 +294,7 @@ export default function Home() {
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
             <div>
               <h2 className="text-3xl font-medium tracking-tight">Pricing</h2>
-              <p className="mt-2 text-zinc-400">USD for the US, Canada, and Germany. Naira checkout stays available in Nigeria.</p>
+              <p className="mt-2 text-zinc-400">USD pricing with secure checkout powered by Paddle.</p>
             </div>
             <div className="flex items-center gap-3 text-sm">
               <span className={!isYearly ? 'text-white' : 'text-zinc-500'}>Monthly</span>
@@ -332,9 +312,9 @@ export default function Home() {
                     <li key={x} className="flex gap-2"><Check className="h-4 w-4 text-emerald-400" />{x}</li>
                   ))}
                 </ul>
-                <Button className="mt-6 w-full" variant="outline" disabled={busy === 'free'} onClick={() => handlePlanSelect('free')}>
-                  {busy === 'free' ? 'Working…' : 'Start free'}
-                </Button>
+                <PlanCheckoutButton plan="free" className="mt-6 w-full" variant="outline" pendingLabel="Working…">
+                  Start free
+                </PlanCheckoutButton>
               </CardContent>
             </Card>
             <Card className="relative border-emerald-400/40 bg-emerald-500/5 ring-1 ring-emerald-400/30">
@@ -349,13 +329,13 @@ export default function Home() {
                     <li key={x} className="flex gap-2"><Check className="h-4 w-4 text-emerald-400" />{x}</li>
                   ))}
                 </ul>
-                <Button
+                <PlanCheckoutButton
+                  plan={isYearly ? 'pro-yearly' : 'pro-monthly'}
                   className="mt-6 w-full bg-white text-black hover:bg-zinc-200"
-                  disabled={!!busy}
-                  onClick={() => handlePlanSelect(isYearly ? 'pro-yearly' : 'pro-monthly')}
+                  pendingLabel="Opening checkout…"
                 >
-                  {busy ? 'Redirecting…' : 'Continue to checkout'}
-                </Button>
+                  Continue to checkout
+                </PlanCheckoutButton>
               </CardContent>
             </Card>
             <Card className="border-white/10 bg-white/3">
@@ -367,9 +347,9 @@ export default function Home() {
                     <li key={x} className="flex gap-2"><Check className="h-4 w-4 text-emerald-400" />{x}</li>
                   ))}
                 </ul>
-                <Button className="mt-6 w-full" variant="outline" asChild>
-                  <Link href="/auth/signup">Start Team</Link>
-                </Button>
+                <PlanCheckoutButton plan="team" className="mt-6 w-full" variant="outline" pendingLabel="Opening checkout…">
+                  Start Team
+                </PlanCheckoutButton>
               </CardContent>
             </Card>
           </div>
