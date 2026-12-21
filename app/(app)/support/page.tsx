@@ -92,6 +92,12 @@ export default function SupportPage() {
             >
               Privacy Policy
             </Link>
+            <Link
+              href="/refund-policy"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              Refund &amp; Cancellation Policy
+            </Link>
           </div>
         </section>
       </div>

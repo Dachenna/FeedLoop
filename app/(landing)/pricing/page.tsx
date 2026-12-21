@@ -80,6 +80,13 @@ export default function PricingPage() {
           </div>
         ))}
       </section>
+      <p className="mx-auto max-w-6xl px-4 pb-12 text-center text-sm text-white/60 sm:px-6">
+        Paid subscriptions are processed by Paddle. Review the{" "}
+        <Link href="/refund-policy" className="underline underline-offset-4 hover:text-white">
+          refund and cancellation policy
+        </Link>
+        .
+      </p>
     </main>
   )
 }
