@@ -26,9 +26,9 @@ const plans = [
   {
     name: 'Team',
     price: '$29',
-    note: 'per month',
+    note: 'per month, or $240 billed yearly',
     items: ['Unlimited surveys', '10,000 responses / month', 'AI insights', '5 seats'],
-    plan: 'team' as const,
+    plan: 'team-monthly' as const,
     cta: 'Start Team',
     featured: false,
   },
@@ -80,6 +80,15 @@ export default function PricingPage() {
                     pendingLabel="Opening checkout…"
                   >
                     Choose Pro yearly — $90/year
+                  </PlanCheckoutButton>
+                )}
+                {plan.plan === 'team-monthly' && (
+                  <PlanCheckoutButton
+                    plan="team-yearly"
+                    variant="outline"
+                    pendingLabel="Opening checkout…"
+                  >
+                    Choose Team yearly — $240/year
                   </PlanCheckoutButton>
                 )}
               </div>

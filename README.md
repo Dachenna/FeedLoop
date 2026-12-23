@@ -43,19 +43,25 @@ Open [http://localhost:3000](http://localhost:3000), [https://feedloop-five.verc
 
 Paid plans use Paddle Billing. Paddle Checkout collects payment details; the app creates transactions server-side and only activates a subscription after a verified webhook.
 
-1. In Paddle, create three products and recurring prices: **Pro Monthly** ($9/month), **Pro Yearly** ($90/year), and **Team** ($29/month). Copy each price ID (`pri_...`).
+1. In Paddle, create four products and recurring prices: **Pro Monthly** ($9/month), **Pro Yearly** ($90/year), **Team Monthly** ($29/month), and **Team Yearly** ($240/year). Copy each price ID (`pri_...`).
 2. In Paddle's developer tools, create a client-side token and an API key for the same environment (Sandbox or Live).
 3. Add these environment variables to `.env.local` and to the deployment environment. Use the Sandbox Paddle credentials and IDs for local testing:
 
    ```env
+   NEXT_PUBLIC_SUPABASE_URL=
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=
+   NEXT_PUBLIC_APP_URL=
+   NVIDIA_NIM_API_KEY=
    NEXT_PUBLIC_PADDLE_CLIENT_TOKEN=
    NEXT_PUBLIC_PADDLE_ENVIRONMENT=sandbox
-   PADDLE_ENVIRONMENT=sandbox
+   NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID=
+   NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID=
+   NEXT_PUBLIC_PADDLE_TEAM_PRICE_MONTHLY_ID=
+   NEXT_PUBLIC_PADDLE_TEAM_PRICE_YEARLY_ID=
    PADDLE_SECRET_TOKEN=
-   PADDLE_PRO_MONTHLY_PRICE_ID=
-   PADDLE_PRO_YEARLY_PRICE_ID=
-   PADDLE_TEAM_PRICE_ID=
    PADDLE_NOTIFICATION_SECRET=
+   SUPABASE_SERVICE_ROLE_KEY=
+   PAYSTACK_SECRET_KEY=
    ```
 
 4. In Paddle's developer tools, add a notification destination pointing to `https://your-domain.example/api/paddle/webhook`. Subscribe it to `transaction.completed`, `subscription.canceled`, `subscription.paused`, `subscription.past_due`, and `subscription.resumed`. Copy its endpoint's notification secret into `PADDLE_NOTIFICATION_SECRET`.

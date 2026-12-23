@@ -3,7 +3,18 @@ import type { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname === '/api/auth/session') {
+  const publicPaths = [
+    '/api/auth/session',
+    '/api/paddle/webhook',
+    '/api/paystack/webhook',
+    '/api/paystack/callback',
+  ]
+  const isPublicSurvey = /^\/survey\/[^/]+$/.test(request.nextUrl.pathname)
+
+  if (
+    publicPaths.some((path) => request.nextUrl.pathname === path) ||
+    isPublicSurvey
+  ) {
     return NextResponse.next()
   }
 

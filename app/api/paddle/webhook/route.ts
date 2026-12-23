@@ -2,10 +2,12 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-type PaddlePlan = "pro" | "pro-yearly" | "team";
+type PaddlePlan = "pro" | "pro-yearly" | "team" | "team-yearly";
 type PaddleEvent = {
+  event_id?: string;
   event_type?: string;
   data?: {
+    id?: string;
     status?: string;
     custom_data?: {
       user_id?: unknown;
@@ -19,13 +21,14 @@ type PaddleEvent = {
 };
 
 const PRICE_IDS: Record<PaddlePlan, string | undefined> = {
-  pro: process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
-  "pro-yearly": process.env.PADDLE_PRO_YEARLY_PRICE_ID,
-  team: process.env.PADDLE_TEAM_PRICE_ID,
+  pro: process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
+  "pro-yearly": process.env.NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID,
+  team: process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_MONTHLY_ID,
+  "team-yearly": process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_YEARLY_ID,
 };
 
 function isPaddlePlan(value: unknown): value is PaddlePlan {
-  return value === "pro" || value === "pro-yearly" || value === "team";
+  return value === "pro" || value === "pro-yearly" || value === "team" || value === "team-yearly";
 }
 
 function verifySignature(rawBody: string, signature: string, secret: string) {
@@ -124,6 +127,24 @@ export async function POST(request: NextRequest) {
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  const eventId =
+    event.event_id ||
+    (event.data.id ? `${event.event_type || 'paddle'}:${event.data.id}` : '')
+
+  if (eventId) {
+    const { data: claimed, error: claimError } = await admin.rpc(
+      'claim_payment_event',
+      { p_provider: 'paddle', p_event_id: eventId }
+    )
+    if (claimError) {
+      console.error('[Paddle webhook] event claim failed', claimError.message)
+      return NextResponse.json({ error: 'Could not record webhook event' }, { status: 500 })
+    }
+    if (claimed === false) {
+      return NextResponse.json({ received: true, duplicate: true })
+    }
+  }
+
   const update: {
     subscription_status: string;
     updated_at: string;

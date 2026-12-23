@@ -3,7 +3,14 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 
-export type CheckoutPlan = 'free' | 'pro-monthly' | 'pro-yearly' | 'pro' | 'team';
+export type CheckoutPlan =
+  | 'free'
+  | 'pro-monthly'
+  | 'pro-yearly'
+  | 'pro'
+  | 'team'
+  | 'team-monthly'
+  | 'team-yearly';
 
 const PADDLE_API_URL =
   process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === 'production'
@@ -14,11 +21,15 @@ const PADDLE_PRICE_IDS: Partial<Record<CheckoutPlan, string>> = {
   pro: process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
   'pro-monthly': process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
   'pro-yearly': process.env.NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID,
-  team: process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_ID,
+  team: process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_MONTHLY_ID,
+  'team-monthly': process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_MONTHLY_ID,
+  'team-yearly': process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_YEARLY_ID,
 };
 
 function storedPlan(plan: CheckoutPlan) {
-  return plan === 'pro-monthly' ? 'pro' : plan;
+  if (plan === 'pro-monthly' || plan === 'pro') return 'pro';
+  if (plan === 'team-monthly' || plan === 'team') return 'team';
+  return plan;
 }
 
 export async function createCheckout(plan: CheckoutPlan): Promise<{
@@ -27,7 +38,7 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
   message?: string;
   transactionId?: string;
 }> {
-  if (!['free', 'pro-monthly', 'pro-yearly', 'pro', 'team'].includes(plan)) {
+  if (!['free', 'pro-monthly', 'pro-yearly', 'pro', 'team', 'team-monthly', 'team-yearly'].includes(plan)) {
     return { error: 'Invalid plan selected' };
   }
 
@@ -38,6 +49,24 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
 
   if (!user) {
     return { error: 'You must be logged in to continue' };
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('subscription_plan, subscription_status')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const normalizedPlan = storedPlan(plan)
+
+  if (
+    profile?.subscription_status === 'active' &&
+    profile.subscription_plan === normalizedPlan
+  ) {
+    return {
+      success: true,
+      message: 'This plan is already active on your account.',
+    }
   }
 
   if (plan === 'free') {
@@ -68,17 +97,26 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
     return { error: `Paddle price ID is not configured for the ${plan} plan` };
   }
 
-  const secret = process.env.NEXT_PUBLIC_PADDLE_SECRET_TOKEN;
+  const secret =
+    process.env.PADDLE_SECRET_TOKEN ||
+    process.env.NEXT_PUBLIC_PADDLE_SECRET_TOKEN;
+  if (!process.env.PADDLE_SECRET_TOKEN && process.env.NEXT_PUBLIC_PADDLE_SECRET_TOKEN) {
+    console.warn('[Billing] Rename NEXT_PUBLIC_PADDLE_SECRET_TOKEN to PADDLE_SECRET_TOKEN');
+  }
   if (!secret) {
     return { error: 'Paddle is not configured. Add PADDLE_SECRET_TOKEN to the server environment.' };
   }
 
   try {
+    const idempotencyWindow = new Date().toISOString().slice(0, 13)
+    const idempotencyKey = `${user.id}:${normalizedPlan}:${idempotencyWindow}`
     const response = await fetch(`${PADDLE_API_URL}/transactions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${secret}`,
         'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+        'Paddle-Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify({
         items: [{ price_id: priceId, quantity: 1 }],

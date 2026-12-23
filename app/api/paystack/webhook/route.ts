@@ -43,7 +43,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 
-  const event = JSON.parse(raw) as PaystackEvent
+  let event: PaystackEvent
+  try {
+    event = JSON.parse(raw) as PaystackEvent
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  }
   if (event.event !== 'charge.success' || event.data?.status !== 'success') {
     return NextResponse.json({ received: true })
   }
@@ -58,6 +63,21 @@ export async function POST(request: NextRequest) {
   const admin = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
+
+  const reference = event.data.reference
+  if (reference) {
+    const { data: claimed, error: claimError } = await admin.rpc(
+      'claim_payment_event',
+      { p_provider: 'paystack', p_event_id: reference }
+    )
+    if (claimError) {
+      console.error('[Paystack webhook] event claim failed', claimError.message)
+      return NextResponse.json({ error: 'Could not record webhook event' }, { status: 500 })
+    }
+    if (claimed === false) {
+      return NextResponse.json({ received: true, duplicate: true })
+    }
+  }
 
   const email = event.data.customer?.email
   const userId = event.data.metadata?.user_id

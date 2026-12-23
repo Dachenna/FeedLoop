@@ -37,7 +37,13 @@ export async function GET(request: NextRequest) {
 
   const metadata = payload.data.metadata || {};
   const userId = metadata.user_id as string | undefined;
-  const plan = (metadata.plan as string | undefined) || 'pro';
+  const requestedPlan = metadata.plan as string | undefined
+  const plan =
+    requestedPlan === 'pro' ||
+    requestedPlan === 'pro-yearly' ||
+    requestedPlan === 'team'
+      ? requestedPlan
+      : 'pro';
 
   const supabase = await createClient();
   const {

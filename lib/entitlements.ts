@@ -14,7 +14,7 @@ export type Entitlements = {
 }
 
 function normalizePaidPlan(plan: unknown): PlanId {
-  if (plan === 'team') return 'team'
+  if (plan === 'team' || plan === 'team-yearly' || plan === 'team-monthly') return 'team'
   if (plan === 'pro' || plan === 'pro-yearly' || plan === 'pro-monthly') return 'pro'
   return 'free'
 }

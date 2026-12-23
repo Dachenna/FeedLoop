@@ -16,6 +16,7 @@ const planNames: Record<string, string> = {
   pro: "Pro monthly",
   "pro-yearly": "Pro yearly",
   team: "Team",
+  "team-yearly": "Team yearly",
 }
 
 const statusNames: Record<string, string> = {

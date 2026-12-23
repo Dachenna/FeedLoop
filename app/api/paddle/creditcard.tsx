@@ -102,9 +102,7 @@ const CreditCardForm = ({
   const [paddle, setPaddle] = useState<Paddle>();
 
   useEffect(() => {
-    const token =
-      process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN ||
-      process.env.NEXT_PUBLIC_CLIENT_TOKEN;
+    const token = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN;
 
     if (!token) {
       console.error("Paddle client token is not configured.");
@@ -129,16 +127,14 @@ const CreditCardForm = ({
     }
 
     const resolvedPriceId =
-      priceId || process.env.NEXT_PUBLIC_PADDLE_PRICE_ID;
+      priceId || process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID;
     if (!resolvedPriceId) {
       alert("A Paddle price ID is not configured.");
       return;
     }
 
     const appUrl = (
-      process.env.NEXT_PUBLIC_APP_URL ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      window.location.origin
+      process.env.NEXT_PUBLIC_APP_URL || window.location.origin
     ).replace(/\/$/, "");
 
     paddle.Checkout.open({

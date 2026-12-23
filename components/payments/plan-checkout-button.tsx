@@ -24,6 +24,7 @@ export function PlanCheckoutButton({
   const [busy, setBusy] = useState(false);
 
   const handleClick = async () => {
+    if (busy) return
     setBusy(true);
     try {
       let paddle;
