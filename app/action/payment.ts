@@ -6,15 +6,15 @@ import { revalidatePath } from 'next/cache';
 export type CheckoutPlan = 'free' | 'pro-monthly' | 'pro-yearly' | 'pro' | 'team';
 
 const PADDLE_API_URL =
-  process.env.PADDLE_ENVIRONMENT === 'production'
+  process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === 'production'
     ? 'https://api.paddle.com'
     : 'https://sandbox-api.paddle.com';
 
 const PADDLE_PRICE_IDS: Partial<Record<CheckoutPlan, string>> = {
-  pro: process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
-  'pro-monthly': process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
-  'pro-yearly': process.env.PADDLE_PRO_YEARLY_PRICE_ID,
-  team: process.env.PADDLE_TEAM_PRICE_ID,
+  pro: process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
+  'pro-monthly': process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
+  'pro-yearly': process.env.NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID,
+  team: process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_ID,
 };
 
 function storedPlan(plan: CheckoutPlan) {
@@ -68,7 +68,7 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
     return { error: `Paddle price ID is not configured for the ${plan} plan` };
   }
 
-  const secret = process.env.PADDLE_SECRET_TOKEN;
+  const secret = process.env.NEXT_PUBLIC_PADDLE_SECRET_TOKEN;
   if (!secret) {
     return { error: 'Paddle is not configured. Add PADDLE_SECRET_TOKEN to the server environment.' };
   }
