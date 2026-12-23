@@ -2,6 +2,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import AnalyticsClient from './AnalyticsClient';
+import { getEntitlements } from '@/lib/entitlements';
 
 export default async function AnalyticsPage() {
   const supabase = await createClient();
@@ -18,5 +19,12 @@ export default async function AnalyticsPage() {
     .eq('user_id', user.id)
     .order('created_at', { ascending: false });
 
-  return <AnalyticsClient surveys={surveys || []} />;
+  const entitlements = await getEntitlements(supabase, user.id)
+
+  return (
+    <AnalyticsClient
+      surveys={surveys || []}
+      aiInsightsAvailable={entitlements.aiInsights}
+    />
+  );
 }

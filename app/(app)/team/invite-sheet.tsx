@@ -17,7 +17,7 @@ import { notify } from '@/lib/notify';
 
 // Notify: informs user about invite actions (validation, success, failure)
 
-export default function InviteTeamMemberSheet() {
+export default function InviteTeamMemberSheet({ available = true }: { available?: boolean }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'admin' | 'member'>('member');
@@ -57,7 +57,7 @@ export default function InviteTeamMemberSheet() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button>
+        <Button disabled={!available}>
           <Plus className="mr-2 h-4 w-4" />
           Invite Member
         </Button>

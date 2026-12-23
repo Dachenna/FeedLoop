@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { createClient } from "@/lib/supabase/server"
+import { getEntitlements } from "@/lib/entitlements"
 
 const planNames: Record<string, string> = {
   free: "Free",
@@ -57,6 +58,8 @@ export default async function BillingSettingsPage({
       ? statusNames[profile.subscription_status] || profile.subscription_status
       : null
 
+  const entitlements = await getEntitlements(supabase, user.id)
+
   return (
     <Card>
       <CardHeader>
@@ -88,6 +91,26 @@ export default async function BillingSettingsPage({
               <p className="text-sm text-muted-foreground">{status}</p>
             </div>
           )}
+        </div>
+        <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Surveys</p>
+            <p className="text-sm text-muted-foreground">
+              {entitlements.surveysUsed} / {Number.isFinite(entitlements.surveyLimit) ? entitlements.surveyLimit : "Unlimited"}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Responses this month</p>
+            <p className="text-sm text-muted-foreground">
+              {entitlements.responsesUsed} / {entitlements.responseLimit}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-medium">AI insights</p>
+            <p className="text-sm text-muted-foreground">
+              {entitlements.aiInsights ? "Included" : "Upgrade required"}
+            </p>
+          </div>
         </div>
         <Button asChild>
           <Link href="/pricing">View plans</Link>

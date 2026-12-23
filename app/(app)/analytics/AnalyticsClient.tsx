@@ -17,6 +17,7 @@ type Survey = {
 
 interface AnalyticsClientProps {
   surveys: Survey[];
+  aiInsightsAvailable: boolean;
 }
 
 function parseInsights(raw: string) {
@@ -57,13 +58,18 @@ function parseInsights(raw: string) {
   return sections;
 }
 
-export default function AnalyticsClient({ surveys }: AnalyticsClientProps) {
+export default function AnalyticsClient({ surveys, aiInsightsAvailable }: AnalyticsClientProps) {
   const [selectedSurveyId, setSelectedSurveyId] = useState<string | null>(null);
   const [insights, setInsights] = useState<string | null>(null);
   const [usedModel, setUsedModel] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleGenerate = async (surveyId: string) => {
+    if (!aiInsightsAvailable) {
+      notify.error('AI insights are available on the Pro and Team plans.')
+      return
+    }
+
     setSelectedSurveyId(surveyId);
     setInsights(null);
     setUsedModel(null);
@@ -117,7 +123,7 @@ export default function AnalyticsClient({ surveys }: AnalyticsClientProps) {
                 </p>
                 <Button
                   onClick={() => handleGenerate(survey.id)}
-                  disabled={loading}
+                  disabled={loading || !aiInsightsAvailable}
                   className="w-full"
                 >
                   {loading && selectedSurveyId === survey.id ? (

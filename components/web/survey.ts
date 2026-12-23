@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { SurveySchema } from '@/app/schemas/auth'; // Your schema with title, survey_type, etc.
+import { getEntitlements } from '@/lib/entitlements';
 
 export async function createSurveyAction(formData: FormData) {
   const supabase = await createClient();
@@ -13,6 +14,13 @@ export async function createSurveyAction(formData: FormData) {
     console.error('No authenticated user');
     redirect('/auth/login')
     return { error: 'Not authenticated - please log in' ,};
+  }
+
+  const entitlements = await getEntitlements(supabase, user.id)
+  if (entitlements.surveysUsed >= entitlements.surveyLimit) {
+    return {
+      error: `Your ${entitlements.plan === 'free' ? 'Free' : entitlements.plan === 'pro' ? 'Pro' : 'Team'} plan allows ${entitlements.surveyLimit} surveys. Upgrade to create more.`,
+    }
   }
 
   const rawData = {

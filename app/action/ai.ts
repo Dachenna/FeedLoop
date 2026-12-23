@@ -1,10 +1,11 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getEntitlements } from '@/lib/entitlements';
 
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const NVIDIA_MODELS = [
-  'nvidia/nemotron-3-ultra-550b-a55b',
+  'nvidia/nemotron-3.5-super-vl-120b-a12b',
   'nvidia/llama-3.1-nemotron-70b-instruct',
 ] as const;
 
@@ -84,7 +85,7 @@ async function callNvidia(model: string, prompt: string): Promise<{
           {
             role: 'system',
             content:
-              'You are a concise product analyst. Use short headings, bullets and concise explanation. No markdown tables.',
+              'You are a concise product analyst. Use short headings, bullets, concise explanation and recommendation for improvement. No markdown tables.',
           },
           { role: 'user', content: prompt },
         ],
@@ -138,6 +139,11 @@ export async function generateSurveyInsights(surveyId: string): Promise<InsightR
   } = await supabase.auth.getUser();
 
   if (!user) return { error: 'Unauthorized. Sign in again.' };
+
+  const entitlements = await getEntitlements(supabase, user.id)
+  if (!entitlements.aiInsights) {
+    return { error: 'AI insights are available on the Pro and Team plans.' }
+  }
 
   const { data: responses, error } = await supabase
     .from('responses')

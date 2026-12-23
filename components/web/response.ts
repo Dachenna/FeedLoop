@@ -4,6 +4,7 @@ import { SubmitResponseSchema } from "@/app/schemas/auth";
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { getEntitlements } from '@/lib/entitlements';
 
 export async function submitResponseAction(formData: FormData) {
   const supabase = await createClient();
@@ -21,12 +22,17 @@ export async function submitResponseAction(formData: FormData) {
 
   const { data: survey } = await supabase
     .from('surveys')
-    .select('status, anonymous')
+    .select('status, anonymous, user_id')
     .eq('id', rawData.survey_id)
     .single();
 
   if (!survey || survey.status !== 'active') {
     return { error: 'Survey not available' };
+  }
+
+  const entitlements = await getEntitlements(supabase, survey.user_id)
+  if (entitlements.responsesUsed >= entitlements.responseLimit) {
+    return { error: 'This survey has reached its monthly response limit.' }
   }
 
   const insertData: {

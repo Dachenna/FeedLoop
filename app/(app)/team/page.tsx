@@ -5,12 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, User, Shield, Crown } from 'lucide-react';
 import InviteTeamMemberSheet from './invite-sheet';
+import { getEntitlements } from '@/lib/entitlements';
 
 export default async function TeamPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) redirect('/auth/login');
+
+  const entitlements = await getEntitlements(supabase, user.id)
+  const teamMembersLimit = entitlements.team ? entitlements.seats : 1
 
   // Fetch real team members
   const { data: teamMembers } = await supabase
@@ -35,7 +39,9 @@ export default async function TeamPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <InviteTeamMemberSheet />
+          <InviteTeamMemberSheet
+            available={entitlements.team && (teamMembersLimit === undefined || (teamMembers?.length || 0) + 1 < teamMembersLimit)}
+          />
         </div>
       </div>
 
