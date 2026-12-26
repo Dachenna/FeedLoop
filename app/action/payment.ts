@@ -12,6 +12,20 @@ export type CheckoutPlan =
   | 'team-monthly'
   | 'team-yearly';
 
+const CHECKOUT_PLANS: readonly CheckoutPlan[] = [
+  'free',
+  'pro-monthly',
+  'pro-yearly',
+  'pro',
+  'team',
+  'team-monthly',
+  'team-yearly',
+];
+
+function isCheckoutPlan(value: unknown): value is CheckoutPlan {
+  return typeof value === 'string' && CHECKOUT_PLANS.some((plan) => plan === value);
+}
+
 const PADDLE_API_URL =
   process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === 'production'
     ? 'https://api.paddle.com'
@@ -38,7 +52,7 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
   message?: string;
   transactionId?: string;
 }> {
-  if (!['free', 'pro-monthly', 'pro-yearly', 'pro', 'team', 'team-monthly', 'team-yearly'].includes(plan)) {
+  if (!isCheckoutPlan(plan)) {
     return { error: 'Invalid plan selected' };
   }
 
@@ -51,11 +65,16 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
     return { error: 'You must be logged in to continue' };
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('subscription_plan, subscription_status')
     .eq('id', user.id)
     .maybeSingle()
+
+  if (profileError) {
+    console.error('[Billing] profile lookup failed', profileError.message);
+    return { error: 'Unable to verify your current subscription' };
+  }
 
   const normalizedPlan = storedPlan(plan)
 
@@ -97,12 +116,7 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
     return { error: `Paddle price ID is not configured for the ${plan} plan` };
   }
 
-  const secret =
-    process.env.PADDLE_SECRET_TOKEN ||
-    process.env.NEXT_PUBLIC_PADDLE_SECRET_TOKEN;
-  if (!process.env.PADDLE_SECRET_TOKEN && process.env.NEXT_PUBLIC_PADDLE_SECRET_TOKEN) {
-    console.warn('[Billing] Rename NEXT_PUBLIC_PADDLE_SECRET_TOKEN to PADDLE_SECRET_TOKEN');
-  }
+  const secret = process.env.PADDLE_SECRET_TOKEN;
   if (!secret) {
     return { error: 'Paddle is not configured. Add PADDLE_SECRET_TOKEN to the server environment.' };
   }

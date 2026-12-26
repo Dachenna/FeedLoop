@@ -6,8 +6,6 @@ export async function proxy(request: NextRequest) {
   const publicPaths = [
     '/api/auth/session',
     '/api/paddle/webhook',
-    '/api/paystack/webhook',
-    '/api/paystack/callback',
   ]
   const isPublicSurvey = /^\/survey\/[^/]+$/.test(request.nextUrl.pathname)
 

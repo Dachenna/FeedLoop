@@ -129,40 +129,31 @@ export async function POST(request: NextRequest) {
   });
   const eventId =
     event.event_id ||
-    (event.data.id ? `${event.event_type || 'paddle'}:${event.data.id}` : '')
-
-  if (eventId) {
-    const { data: claimed, error: claimError } = await admin.rpc(
-      'claim_payment_event',
-      { p_provider: 'paddle', p_event_id: eventId }
-    )
-    if (claimError) {
-      console.error('[Paddle webhook] event claim failed', claimError.message)
-      return NextResponse.json({ error: 'Could not record webhook event' }, { status: 500 })
-    }
-    if (claimed === false) {
-      return NextResponse.json({ received: true, duplicate: true })
-    }
+    (event.data.id ? `${event.event_type || 'paddle'}:${event.data.id}` : '');
+  if (!eventId) {
+    console.error("[Paddle webhook] event is missing an event ID");
+    return NextResponse.json({ error: "Event ID is missing" }, { status: 400 });
   }
 
-  const update: {
-    subscription_status: string;
-    updated_at: string;
-    subscription_plan?: PaddlePlan;
-  } = {
-    subscription_status: subscriptionStatus,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (event.event_type === "transaction.completed") {
-    update.subscription_plan = planValue;
-  }
-
-  const { error } = await admin.from("profiles").update(update).eq("id", userId);
+  const { data: applied, error } = await admin.rpc('apply_payment_event', {
+    p_provider: 'paddle',
+    p_event_id: eventId,
+    p_user_id: userId,
+    p_subscription_status: subscriptionStatus,
+    p_subscription_plan:
+      event.event_type === "transaction.completed" ? planValue : null,
+  });
   if (error) {
-    console.error("[Paddle webhook] profile update failed", error.message);
-    return NextResponse.json({ error: "Profile update failed" }, { status: 500 });
+    console.error("[Paddle webhook] payment event could not be applied", error.message);
+    return NextResponse.json({ error: "Payment event could not be applied" }, { status: 500 });
   }
 
-  return NextResponse.json({ received: true, plan: update.subscription_plan });
+  if (applied === false) {
+    return NextResponse.json({ received: true, duplicate: true });
+  }
+
+  return NextResponse.json({
+    received: true,
+    plan: event.event_type === "transaction.completed" ? planValue : undefined,
+  });
 }
