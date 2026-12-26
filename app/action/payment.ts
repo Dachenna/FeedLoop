@@ -89,14 +89,7 @@ export async function createCheckout(plan: CheckoutPlan): Promise<{
   }
 
   if (plan === 'free') {
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        subscription_plan: 'free',
-        subscription_status: 'active',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', user.id);
+    const { error } = await supabase.rpc('activate_free_plan');
 
     if (error) {
       console.error('[Billing] free plan update', error.message);
