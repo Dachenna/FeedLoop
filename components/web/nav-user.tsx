@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/sidebar"
 
 import { createClient } from "@/lib/supabase/client"  // Your browser client
+import { notify } from "@/lib/notify"
 
 type UserProfile = {
   full_name: string | null
@@ -43,6 +44,28 @@ export function NavUser() {
   const { isMobile } = useSidebar()
   const [user, setUser] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return
+
+    setIsLoggingOut(true)
+    try {
+      const { error } = await createClient().auth.signOut()
+      if (error) {
+        console.error("[Auth] sign out failed", error.message)
+        notify.error("Could not log out. Please try again.")
+        setIsLoggingOut(false)
+        return
+      }
+
+      window.location.assign("/auth/login")
+    } catch (error) {
+      console.error("[Auth] sign out failed", error)
+      notify.error("Could not log out. Please try again.")
+      setIsLoggingOut(false)
+    }
+  }
 
   useEffect(() => {
     const supabase = createClient()
@@ -153,9 +176,13 @@ export function NavUser() {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive">
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={isLoggingOut}
+              onSelect={handleLogout}
+            >
               <IconLogout />
-              Log out
+              {isLoggingOut ? "Logging out..." : "Log out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
