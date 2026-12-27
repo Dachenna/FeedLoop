@@ -21,10 +21,10 @@ type PaddleEvent = {
 };
 
 const PRICE_IDS: Record<PaddlePlan, string | undefined> = {
-  pro: process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
-  "pro-yearly": process.env.NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID,
-  team: process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_MONTHLY_ID,
-  "team-yearly": process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_YEARLY_ID,
+  pro: process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
+  "pro-yearly": process.env.PADDLE_PRO_YEARLY_PRICE_ID,
+  team: process.env.PADDLE_TEAM_PRICE_MONTHLY_ID,
+  "team-yearly": process.env.PADDLE_TEAM_PRICE_YEARLY_ID,
 };
 
 function isPaddlePlan(value: unknown): value is PaddlePlan {

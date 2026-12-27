@@ -32,12 +32,12 @@ const PADDLE_API_URL =
     : 'https://sandbox-api.paddle.com';
 
 const PADDLE_PRICE_IDS: Partial<Record<CheckoutPlan, string>> = {
-  pro: process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
-  'pro-monthly': process.env.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID,
-  'pro-yearly': process.env.NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID,
-  team: process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_MONTHLY_ID,
-  'team-monthly': process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_MONTHLY_ID,
-  'team-yearly': process.env.NEXT_PUBLIC_PADDLE_TEAM_PRICE_YEARLY_ID,
+  pro: process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
+  'pro-monthly': process.env.PADDLE_PRO_MONTHLY_PRICE_ID,
+  'pro-yearly': process.env.PADDLE_PRO_YEARLY_PRICE_ID,
+  team: process.env.PADDLE_TEAM_PRICE_MONTHLY_ID,
+  'team-monthly': process.env.PADDLE_TEAM_PRICE_MONTHLY_ID,
+  'team-yearly': process.env.PADDLE_TEAM_PRICE_YEARLY_ID,
 };
 
 function storedPlan(plan: CheckoutPlan) {
