@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { Button } from '../ui/button'
 import { ModeToggle } from '../web/mode-toggle'
@@ -35,15 +34,8 @@ export function Navbar() {
       } border-zinc-200 bg-white/60 text-zinc-900 backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/95 dark:text-white dark:shadow-black/40`}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 text-lg font-medium tracking-tight text-zinc-950 dark:text-white">
-          <Image
-            src="/Web app Logo.jpg"
-            alt=""
-            width={40}
-            height={40}
-            className="h-10 w-10 rounded-md object-cover"
-          />
-          <span>FeedLoop</span>
+        <Link href="/" className="text-lg font-medium tracking-tight text-zinc-950 dark:text-white">
+          FeedLoop
         </Link>
 
         <div className="hidden md:flex items-center gap-6 text-sm">

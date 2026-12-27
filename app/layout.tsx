@@ -18,7 +18,6 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  icons: { icon: '/Web%20app%20Logo.jpg' },
   title: "FeedLoop — Stop collecting feedback you never read",
   description,
   keywords: ["surveys", "feedback", "NPS", "CSAT", "analytics", "SaaS", "Paddle"],
