@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import {
   IconChartBar,
   IconDashboard,
@@ -93,7 +94,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
               <a href="/dashboard">
-                <IconLayoutDashboard className="size-5!" />
+                <Image
+                  src="/Web app Logo.jpg"
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="size-8 rounded-md object-cover"
+                />
                 <span className="text-base font-semibold">FeedLoop</span>
               </a>
             </SidebarMenuButton>

@@ -2,6 +2,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -36,7 +37,16 @@ export function SiteHeader() {
           <div className="md:hidden">
             <SidebarTrigger />
           </div>
-          <h1 className="text-xl font-semibold">FeedLoop</h1>
+          <h1 className="flex items-center gap-2 text-xl font-semibold">
+            <Image
+              src="/Web app Logo.jpg"
+              alt=""
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-md object-cover"
+            />
+            FeedLoop
+          </h1>
         </div>
 
         <div className="flex items-center gap-4">
